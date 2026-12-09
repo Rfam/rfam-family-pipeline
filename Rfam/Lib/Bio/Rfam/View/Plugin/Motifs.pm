@@ -179,7 +179,7 @@ sub findMotifs {
         chdir($results_loc);
 
         use IPC::Run qw(run);
-        my @cmd2 = ("/hps/software/users/agb/rfam/bin/RNAplot", "-o", "svg");
+        my @cmd2 = ("/hps/software/users/agb/rfam/bin/RNAplot", "-f", "svg");
         run \@cmd2, '<', $RNAplot;
 
         unless(-e $RNAplot_img) {
