@@ -510,7 +510,7 @@ sub _prepare_queries {
       SELECT parent, 
              minimal,
              level,
-             rank,
+             `rank`,
              ncbi_id
       FROM   taxonomy_websearch 
       WHERE  ncbi_id = ?
