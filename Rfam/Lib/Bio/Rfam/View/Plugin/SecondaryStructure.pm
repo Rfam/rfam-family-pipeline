@@ -401,7 +401,7 @@ sub makeBling {
         $rpos = $1; $rchar = $2;
       }
       if ($lchar ne "") {
-        if ($state !~ m/ML/ && $state !~ m/MP/ && $state !~ m/IR/) {
+        if ($state !~ m/ML/ && $state !~ m/MP/ && $state !~ m/IL/) {
           die "ERROR, unexpected left  emission in trace file: $line";
         }
         $escAR[$lpos-1]  = ($state =~ m/MP/) ? $esc/2. : $esc; # split MP scores over both positions by dividing by 2
