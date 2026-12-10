@@ -234,7 +234,7 @@ sub makeBling {
   # This is simply to get around a 'not digitized' error that easel is giving
   my $msa = $self->_mxrp_parent->family->SEED;
   $msa->write_msa($seed_loc);
-  $msa=Bio::Easel::MSA->new({ fileLocation => $seed_loc});
+  $msa=Bio::Easel::MSA->new({ fileLocation => $seed_loc, isRna => 1 });
 
   # Remove 'gapped' columns from the MSA object
   $msa->remove_rf_gap_columns();
@@ -401,14 +401,14 @@ sub makeBling {
         $rpos = $1; $rchar = $2;
       }
       if ($lchar ne "") {
-        if ($state !~ m/ML/ && $state !~ m/MP/) {
+        if ($state !~ m/ML/ && $state !~ m/MP/ && $state !~ m/IR/) {
           die "ERROR, unexpected left  emission in trace file: $line";
         }
         $escAR[$lpos-1]  = ($state =~ m/MP/) ? $esc/2. : $esc; # split MP scores over both positions by dividing by 2
         $cseqAR[$lpos-1] = $lchar;
       }
       if ($rchar ne "") {
-        if($state !~ m/MR/ && $state !~ m/MP/) {
+        if($state !~ m/MR/ && $state !~ m/MP/ && $state !~ m/IR/) {
           die "ERROR, unexpected right emission in trace file: $line";
         }
       $escAR[$rpos-1]  = ($state =~ m/MP/) ? $esc/2. : $esc; # split MP scores over both positions by dividing by 2
