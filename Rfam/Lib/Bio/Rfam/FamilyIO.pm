@@ -1541,6 +1541,7 @@ sub writeTbloutDependentFiles {
   # Prepare the queries for execution
   my $sthDesc        = $rfdbh->prepare_seqaccToDescription();
   my $sthTax         = $rfdbh->prepare_seqaccToSpeciesTaxStringAndId();
+  my %seqinfoH       = (); # description and tax info already fetched, by accession; many hits share a sequence
   my $sthRfamseqSeed = $rfdbh->prepare_seqaccToTaxIdDescLengthMolTypeAndSource();
   my $sthTaxSeed     = $rfdbh->prepare_taxIdToSpeciesDisplayNamesAndTaxString();
 
@@ -1593,7 +1594,7 @@ sub writeTbloutDependentFiles {
     while ($tblline = <RTBL>) {
       # extract data from this REVTBLOUT line into variables we'll print out using processTbloutLine() subroutine
       my ($bits, $evalue, $name, $start, $end, $strand, $qstart, $qend, $trunc, $shortSpecies, $description, $ncbiId, $species, $taxString) = 
-          processTbloutLine($tblline, $sthDesc, $sthTax, 1, $require_tax); # '1' says: yes this is a reversed search
+          processTbloutLine($tblline, $sthDesc, $sthTax, 1, $require_tax, \%seqinfoH); # '1' says: yes this is a reversed search
 
       # determine if this reverse hit overlaps with any positive hits
       my $overlap_str = _outlist_species_get_overlap_string(\%tbloutHA, $name, $start, $end, $bits, 1); # '1' says this is a reversed hit
@@ -1637,7 +1638,7 @@ sub writeTbloutDependentFiles {
     while ($tblline = <STBL>) {
       # extract data from this SEEDTBLOUT line into variables we'll print out using processTbloutLine() subroutine
       my ($bits, $evalue, $name, $start, $end, $strand, $qstart, $qend, $trunc, $shortSpecies, $description, $ncbiId, $species, $taxString, $got_tax) = 
-          processTbloutLine($tblline, $sthDesc, $sthTax, 0, 0); # '0, 0' says: this is not a reversed search and don't require tax info
+          processTbloutLine($tblline, $sthDesc, $sthTax, 0, 0, \%seqinfoH); # '0, 0' says: this is not a reversed search and don't require tax info
 
       my $gaLabel   = undef; # set to 'GA:A' if bit score >= $ga, else set to 'GA:B'
       my $revLabel  = undef; # set to 'RV:A' if E-value <= $rev_evalue, else set to 'RV:B'
@@ -1759,7 +1760,7 @@ sub writeTbloutDependentFiles {
   open(TBL, "cat $stblI $tblI | grep -v ^'#' | sort -k 15,15rn -k 16,16g | ") || croak "FATAL: could not open pipe for reading $tblI\n[$!]";
   while ($tblline = <TBL>) {
     my ($bits, $evalue, $name, $start, $end, $strand, $qstart, $qend, $trunc, $shortSpecies, $description, $ncbiId, $species, $taxString, $got_tax) = 
-        processTbloutLine($tblline, $sthDesc, $sthTax, 0, 0); #'0, 0' says: no this is not a reversed search, taxonomy info is not required
+        processTbloutLine($tblline, $sthDesc, $sthTax, 0, 0, \%seqinfoH); #'0, 0' says: no this is not a reversed search, taxonomy info is not required
 
     # determine if this hit overlaps with any other hits on opposite strand
     my $overlap_str = _outlist_species_get_overlap_string(\%tbloutHA, $name, $start, $end, $bits, 0); # '0' says this is not a reversed hit
@@ -2023,6 +2024,7 @@ sub writeScores {
              : $is_reversed: '1' for a line from a reversed search
              : $require_tax: '1' to require each hit desc and tax info is found in database (die if it is not)
              :               '0' to fill all desc and tax info with '-' if not found in database
+             : $seqinfoHR:   ref to hash of desc and tax info already fetched with $sthDesc and $sthTax, added to here, can be undef
     Returns  : list of the following values:
              : $bits:         bit score for the hit  
              : $evalue:       E-value of the hit     
@@ -2043,7 +2045,7 @@ sub writeScores {
 
 =cut
 sub processTbloutLine { 
-  my ($tblline, $sthDesc, $sthTax, $is_reversed, $require_tax) = @_;
+  my ($tblline, $sthDesc, $sthTax, $is_reversed, $require_tax, $seqinfoHR) = @_;
 
   ## example TBLOUT line:
   ###target name         accession query name           accession mdl mdl from   mdl to seq from   seq to strand trunc pass   gc  bias  score   E-value inc description of target
@@ -2062,12 +2064,20 @@ sub processTbloutLine {
   my $name2lookup = $name;
   if($is_reversed) { $name2lookup =~ s/\-shuffled$//; }
 
-  # fetch description
-  if(defined $sthDesc) { 
-    $description = fetchDescription($sthDesc, $name2lookup);
+  # fetch description and tax info, unless we already did for another hit in this sequence
+  if(defined $seqinfoHR && exists $seqinfoHR->{$name2lookup}) {
+    ($description, $species, $shortSpecies, $taxString, $ncbiId) = @{$seqinfoHR->{$name2lookup}};
   }
-  if(defined $sthTax) { 
-    ($species, $shortSpecies, $taxString, $ncbiId) = fetchSpeciesTaxStringAndId($sthTax, $name2lookup);
+  else {
+    if(defined $sthDesc) {
+      $description = fetchDescription($sthDesc, $name2lookup);
+    }
+    if(defined $sthTax) {
+      ($species, $shortSpecies, $taxString, $ncbiId) = fetchSpeciesTaxStringAndId($sthTax, $name2lookup);
+    }
+    if(defined $seqinfoHR) {
+      $seqinfoHR->{$name2lookup} = [$description, $species, $shortSpecies, $taxString, $ncbiId];
+    }
   }
 
   if($require_tax) { 
