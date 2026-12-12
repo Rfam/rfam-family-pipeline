@@ -710,6 +710,11 @@ sub wait_for_cluster_light {
                 if($finishedA[$i] == 1) { # if our cluster check revealed this job should be finished, then we waited 20 minutes and it still didn't have success, so die
                   die "wait_for_cluster_light() job $i finished according to qstat/bjobs, but tail of expected output file $outnameAR->[$i] does not contain: $success_string\n";
                 }
+                elsif($runningA[$i] == 0) { # output file already has content, so the job has started
+                  $runningA[$i] = 1;
+                  $nrunning++;
+                  if($waitingA[$i] == 1) { $waitingA[$i] = 0; $nwaiting--; }
+                }
               }
             } #end of 'if(-s $outnameAR->[$i])'
             else { # $outfile exists but is empty, job is running or failed
