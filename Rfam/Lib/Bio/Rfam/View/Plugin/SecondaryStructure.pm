@@ -110,7 +110,7 @@ sub makeRscape{
         }
 
 	my $rscape_exec = $config->config->{binLocation} . '/R-scape';
-	my $rscape_cmd = "$rscape_exec --outdir $outdir --informat stockholm -s --Rfam --cacofold $seed_loc";
+	my $rscape_cmd = "$rscape_exec --outdir $outdir --informat stockholm -s --rna --Rfam --cacofold $seed_loc";
 
 	print "Making rscape image for $rfam_acc\n";
 
@@ -234,7 +234,7 @@ sub makeBling {
   # This is simply to get around a 'not digitized' error that easel is giving
   my $msa = $self->_mxrp_parent->family->SEED;
   $msa->write_msa($seed_loc);
-  $msa=Bio::Easel::MSA->new({ fileLocation => $seed_loc});
+  $msa=Bio::Easel::MSA->new({ fileLocation => $seed_loc, isRna => 1 });
 
   # Remove 'gapped' columns from the MSA object
   $msa->remove_rf_gap_columns();
@@ -279,7 +279,7 @@ sub makeBling {
   chdir($location);
 
   use IPC::Run qw(run);
-  my @cmd2 = ("/hps/software/users/agb/rfam/bin/RNAplot", "-o", "svg");
+  my @cmd2 = ("/hps/software/users/agb/rfam/bin/RNAplot", "-f", "svg");
   run \@cmd2, '<', $RNAplot;
 
   unless(-e $RNAplot_img) {
@@ -401,14 +401,14 @@ sub makeBling {
         $rpos = $1; $rchar = $2;
       }
       if ($lchar ne "") {
-        if ($state !~ m/ML/ && $state !~ m/MP/) {
+        if ($state !~ m/ML/ && $state !~ m/MP/ && $state !~ m/IL/) {
           die "ERROR, unexpected left  emission in trace file: $line";
         }
         $escAR[$lpos-1]  = ($state =~ m/MP/) ? $esc/2. : $esc; # split MP scores over both positions by dividing by 2
         $cseqAR[$lpos-1] = $lchar;
       }
       if ($rchar ne "") {
-        if($state !~ m/MR/ && $state !~ m/MP/) {
+        if($state !~ m/MR/ && $state !~ m/MP/ && $state !~ m/IR/) {
           die "ERROR, unexpected right emission in trace file: $line";
         }
       $escAR[$rpos-1]  = ($state =~ m/MP/) ? $esc/2. : $esc; # split MP scores over both positions by dividing by 2

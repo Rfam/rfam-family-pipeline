@@ -91,7 +91,7 @@ if (length(grep("\\<", ss, perl=TRUE)) == 0) {
 
 	# Plot arcs to output file
 	output <- args[2]
-	plotCovariance(msa, struct, legend = FALSE, grid = TRUE, lwd = 6, cex = 1.5, png = output, pad = c(1, 0, 3, 0))
-
+	# cap image width at ~32767 px (cairo max is 32767 px) for large family
+	plotCovariance(msa, struct, legend = FALSE, grid = TRUE, lwd = 6, cex = 1.5, png = output, pad = c(1, 0, 3, 0), factor = max(1, min(8, 32767 %/% max(nchar(msa)))))
 	null <- dev.off()
 }

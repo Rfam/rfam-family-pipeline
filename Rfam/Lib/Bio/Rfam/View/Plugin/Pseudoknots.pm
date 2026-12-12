@@ -53,7 +53,7 @@ sub populatePseudoknots{
 	}
 		                                	
 	my $rscape_exec = $config->config->{binLocation} . '/R-scape';
-	my $rscape_cmd = "$rscape_exec --outdir $outdir --informat stockholm -s --cacofold $seed_loc";
+	my $rscape_cmd = "$rscape_exec --outdir $outdir --informat stockholm --rna -s --cacofold $seed_loc";
 	print "Making rscape image for $rfam_acc\n";
 	system ($rscape_cmd);
 	
@@ -79,8 +79,9 @@ sub populatePseudoknots{
 
 	if (%cov_pseudoknots){
 		foreach my $pseudoknot_id (keys %cov_pseudoknots){
-			my @chunks = split("_", $pseudoknot_id);
-			my $pk_id = 'pk'.$chunks[2];
+			# R-scape 2.x names pseudoknots SS_cons_pk_N (older versions SS_cons_N); take the trailing number
+			my ($pk_num) = $pseudoknot_id =~ /(\d+)$/;
+			my $pk_id = 'pk'.$pk_num;
 
 			my $resultset = $rfamdb->resultset('Pseudoknot')->find_or_create(
 				{rfam_acc => $rfam_acc,
@@ -102,8 +103,8 @@ sub populatePseudoknots{
 
 	if (%cov_pseudoknots_cyk){
 		foreach my $pseudoknot_id (keys %cov_pseudoknots_cyk){
-			my @chunks = split("_", $pseudoknot_id);
-                        my $pk_id = 'pk'.$chunks[2];
+			my ($pk_num) = $pseudoknot_id =~ /(\d+)$/;
+			my $pk_id = 'pk'.$pk_num;
 
                         my $resultset = $rfamdb->resultset('Pseudoknot')->find_or_create(
                                 {rfam_acc => $rfam_acc,
@@ -138,7 +139,7 @@ sub extract_pseudoknots_from_rscape_sto {
 	
 	while (my $row = <$fh_in>) {
 		chomp $row;
-		if ($row =~ /^(#=GC\s{1}SS_cons_)\d+/) {
+		if ($row =~ /^(#=GC\s{1}SS_cons_)(pk_)?\d+/) {
 			# split line in label and SS string
 			my @line_chunks=split(" ", $row);
 
@@ -153,7 +154,7 @@ sub extract_pseudoknots_from_rscape_sto {
 				$ss_strs{$label}.$line_chunks[2];
 			}
 		}
-		elsif ($row =~ /^(#=GC\s{1}cov_SS_cons_)\d+/) {
+		elsif ($row =~ /^(#=GC\s{1}cov_SS_cons_)(pk_)?\d+/) {
 			my @line_chunks=split(" ", $row);
 
 			$label = $line_chunks[1];

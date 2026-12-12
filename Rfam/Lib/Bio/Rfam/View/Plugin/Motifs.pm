@@ -131,12 +131,12 @@ sub findMotifs {
         # Markup the seed alignment with the accepted motifs
         markup($SEED, \%f2, \@acceptedMotifs, \%motifLabels, \%completeMotifHash, $results_loc);
 
-        my $anno_msa = Bio::Easel::MSA->new({ fileLocation => "$results_loc/annotated.SEED" });
+        my $anno_msa = Bio::Easel::MSA->new({ fileLocation => "$results_loc/annotated.SEED", isRna => 1 });
         $anno_msa->remove_rf_gap_columns();
 
         $anno_msa->write_msa("$results_loc/gapless.annotation");
 
-        system("esl-alimanip --outformat pfam $results_loc/gapless.annotation > $results_loc/gaplessAnnotationPfam");
+        system("esl-alimanip --rna --outformat pfam $results_loc/gapless.annotation > $results_loc/gaplessAnnotationPfam");
 
         my $alnLength = $anno_msa->alen(); 
      
@@ -179,7 +179,7 @@ sub findMotifs {
         chdir($results_loc);
 
         use IPC::Run qw(run);
-        my @cmd2 = ("/hps/software/users/agb/rfam/bin/RNAplot", "-o", "svg");
+        my @cmd2 = ("/hps/software/users/agb/rfam/bin/RNAplot", "-f", "svg");
         run \@cmd2, '<', $RNAplot;
 
         unless(-e $RNAplot_img) {
@@ -801,7 +801,7 @@ sub overlap {
 sub stockholm2filteredSTK {
     my ($infile,$idf,$fam_dir) = @_;
     my $filtSTK = "$fam_dir"."/filtered.SEED";
-    system ("esl-weight -f --idf $idf $infile > $filtSTK") == 0 or die "FATAL: failed to run [esl-weight -f --idf $idf $infile > $filtSTK]";
+    system ("esl-weight --rna -f --idf $idf $infile > $filtSTK") == 0 or die "FATAL: failed to run [esl-weight -f --idf $idf $infile > $filtSTK]";
     my ($weights,$sum) = stockholm2weights($filtSTK); 
     return ($filtSTK,$weights,$sum);
 }
@@ -810,7 +810,7 @@ sub stockholm2weights {
     my $infile = shift;
     my $sum=0;
     my %weights;
-    open(F, "esl-weight -g $infile | ") or die "FATAL: could not open pipe for [esl-weight -g $infile]\n[$!]";
+    open(F, "esl-weight --rna -g $infile | ") or die "FATAL: could not open pipe for [esl-weight -g $infile]\n[$!]";
     while(my $w = <F>){
 	if($w=~/^#=GS\s+(\S+)\s+WT\s+(\S+)/){
 	    $weights{$1}=$2; 
@@ -823,7 +823,7 @@ return \%weights, $sum;
 sub stockholmSeqStats{
   my $infile = shift;
   my $seq_num;
-  open(F, "esl-seqstat $infile | ") or die "FATAL: could not open pipe [esl-seqstat $infile]\n[$!]";
+  open(F, "esl-seqstat --rna $infile | ") or die "FATAL: could not open pipe [esl-seqstat $infile]\n[$!]";
   while (my $w = <F>) {
     if($w=~/(^Number of sequences:)(\s+)(\d+)/) {
       $seq_num = $3;
@@ -835,7 +835,7 @@ sub stockholmSeqStats{
 sub stockholm2SeqIDs{
   my ($seqIDsList, $seed) = @_;  
   my @seqIDs;
-  system("esl-alistat --list $seqIDsList $seed") == 0 or die "System esl-alistat failed: $?";
+  system("esl-alistat --rna --list $seqIDsList $seed") == 0 or die "System esl-alistat failed: $?";
   open my $seqIDsHandle, $seqIDsList or die "Could not open $seqIDsList: $!";
   while (  my $line = <$seqIDsHandle>) {
            chomp($line);
